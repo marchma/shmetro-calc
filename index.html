@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上海地铁计次票 vs 刷卡 计算器</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#667085;--line:#e4e7ec;
+  --accent:#d6262f;--accent-soft:#fde8e9;--good:#12805c;--good-soft:#e3f5ee;
+  --off:#eef0f3;--warn:#b54708;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121417;--card:#1c1f24;--ink:#e8eaee;--sub:#98a2b3;--line:#2c3038;
+  --accent:#ff5a63;--accent-soft:#3a1d20;--good:#3ccf91;--good-soft:#16302a;--off:#24282f;--warn:#f5a35c;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:20px;margin:4px 0 2px}
+.lead{color:var(--sub);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;align-items:center;justify-content:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+details summary{cursor:pointer;color:var(--sub);font-size:13px}
+a{color:var(--accent)}
+/* calendar */
+.cal-month{margin-top:8px}
+.cal-month h3{font-size:14px;margin:8px 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:11px;color:var(--sub);text-align:center}
+.day{position:relative;border-radius:9px;min-height:50px;padding:3px 2px;text-align:center;border:1px solid transparent;background:var(--off);font-size:13px;user-select:none}
+.day.out{background:transparent;color:var(--line);pointer-events:none}
+.day.work{background:var(--accent-soft);border-color:var(--accent)}
+.day .d{font-weight:600}
+.day .t{font-size:10px;color:var(--sub);line-height:1.2}
+.day.work .t{color:var(--accent)}
+.day .tag{position:absolute;top:1px;right:3px;font-size:9px;font-weight:700}
+.tag.h{color:var(--good)} .tag.w{color:var(--warn)}
+.day .dot{position:absolute;left:4px;top:4px;width:5px;height:5px;border-radius:50%;background:var(--warn)}
+.day.in{cursor:pointer}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* results */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.kpi{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.kpi b{display:block;font-size:18px}
+.kpi span{font-size:11px;color:var(--sub)}
+.best{background:var(--good-soft);border:1px solid var(--good);border-radius:12px;padding:12px;margin-bottom:10px}
+.best b{color:var(--good)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--sub);font-weight:500}
+tr.win td{color:var(--good);font-weight:600}
+.scroll{overflow-x:auto}
+/* sheet */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.mask.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px 16px 24px}
+.sheet h3{margin:0 0 10px}
+.step{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.step .ctl{display:flex;align-items:center;gap:10px}
+.step .ctl button{width:34px;height:34px;padding:0;font-size:18px}
+.step .ctl output{min-width:20px;text-align:center;font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:6px}
+.seg button{flex:1;border:0;border-radius:0}
+.seg button.on{background:var(--accent);color:#fff}
+.notes li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>上海地铁：计次票 还是 刷卡？</h1>
+  <p class="lead">按 2026-12-01 起执行的新票价与优惠规则，逐日模拟 30 天内的实际花费。</p>
+
+  <!-- 1 fare -->
+  <div class="card">
+    <h2><span class="num">1</span>单程地铁票价</h2>
+    <div class="grid2">
+      <label class="f">单程票价（元）<input id="fare" type="number" min="3" step="1" value="6"></label>
+      <label class="f">或按里程算（公里）<input id="km" type="number" min="0" step="0.1" placeholder="例如 15.2"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span id="kmFare" class="hint" style="margin:0"></span>
+    </div>
+    <details style="margin-top:8px">
+      <summary>官方票价查询入口 / 计价规则</summary>
+      <div class="hint">
+        最准确的是查官方起讫站票价（按最短路径里程）：<br>
+        · Metro大都会 App →「票价查询」，或微信/支付宝搜索「大都会」小程序<br>
+        · <a href="https://www.shmetro.com" target="_blank" rel="noopener">上海地铁官网 www.shmetro.com</a><br>
+        查到后把票价填进上面的输入框。<br><br>
+        新规则：0–4 公里 3 元；之后按 4、4、4、7、7、10、10 公里各加 1 元（即 8/12/16/23/30/40/50 公里为分界）；50 公里以上每 15 公里加 1 元。
+      </div>
+    </details>
+  </div>
+
+  <!-- 2 window & trips -->
+  <div class="card">
+    <h2><span class="num">2</span>次卡周期与每日出行</h2>
+    <div class="grid2">
+      <label class="f">次卡激活日<input id="start" type="date" min="2026-12-01" max="2027-12-31" value="2026-12-01"></label>
+      <label class="f">有效天数（含激活日）
+        <select id="len"><option value="30" selected>30 天</option><option value="31">31 天</option></select>
+      </label>
+      <label class="f">工作日每天地铁次数<input id="tpd" type="number" min="0" max="10" step="1" value="2"></label>
+      <label class="f">激活日前本月已刷地铁（元）<input id="prior" type="number" min="0" step="1" value="0"></label>
+    </div>
+    <div class="hint">「已刷地铁」用于满额：激活日之前当月已在同一渠道累计的地铁消费。</div>
+  </div>
+
+  <!-- 3 bus -->
+  <div class="card">
+    <h2><span class="num">3</span>公交换乘</h2>
+    <div class="grid2">
+      <label class="f">每个工作日 公交→地铁 次数<input id="b2m" type="number" min="0" max="10" step="1" value="0"></label>
+      <label class="f">每个工作日 地铁→公交 次数<input id="m2b" type="number" min="0" max="10" step="1" value="0"></label>
+      <label class="f">公交单程票价（元）<input id="busFare" type="number" min="0" step="0.5" value="2"></label>
+    </div>
+    <div class="hint">
+      120 分钟内换乘，第二笔立减 1 元：公交→地铁 减在地铁上（并影响地铁满额累计），地铁→公交 减在公交上。
+      计次票<b>不享受</b>换乘优惠和满额优惠，所以买次卡时每次换乘都少省 1 元。日常通勤一去一回通常各填 1。
+    </div>
+  </div>
+
+  <!-- 4 calendar -->
+  <div class="card">
+    <h2><span class="num">4</span>日历（点日期可修改）</h2>
+    <div class="hint" style="margin-top:0">已预置国家法定节假日与调休上班日。点任意一天可改为上班/休息、调整当天地铁次数与换乘次数（例如请假、出差、周末加班）。</div>
+    <div id="calendar"></div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></i>乘车日</span>
+      <span><i class="sw" style="background:var(--off)"></i>不乘车</span>
+      <span><b style="color:var(--good)">休</b> 法定假日</span>
+      <span><b style="color:var(--warn)">班</b> 调休上班</span>
+      <span><i class="sw" style="background:var(--warn);border-radius:50%"></i>手动修改过</span>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="resetAll">清除所有手动修改</button></div>
+  </div>
+
+  <!-- results -->
+  <div class="card">
+    <h2><span class="num">5</span>结果</h2>
+    <div class="sum" id="kpis"></div>
+    <div id="best"></div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <div class="hint">「地铁」含次卡价格与超出次数部分的刷卡费用；「公交」为换乘的公交段花费；对比只算地铁和换乘公交，不含其他纯公交出行。</div>
+    <div id="mdetail" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>计算规则与假设</h2>
+    <ul class="notes hint" style="padding-left:18px;margin:0">
+      <li>计次票：35 次 190 元、45 次 210 元、60 次 270 元、90 次 390 元；激活日起 30 个自然日内有效，不按里程计费；不与满额优惠、公交换乘优惠同享。</li>
+      <li>次卡用完后的行程按原价刷卡（含满额与换乘优惠），这部分在模拟中会按日期接着算。</li>
+      <li>满额：同一支付渠道、同一自然月地铁累计满 90 元后，之后的车费打 9 折，次月 1 日清零。累计在 90 元前的那一笔原价，之后的每笔打折。请确保刷卡始终用同一渠道（同一张交通卡或同一个乘车码账号），否则无法累计。</li>
+      <li>假设①：公交→地铁时，先减 1 元再判断是否打 9 折，满额累计按实付金额计算。</li>
+      <li>假设②：有效期按「含激活日共 30 天」计算；官方说法是「激活日及之后 30 个自然日」，如理解为 31 天可在上方切换。</li>
+      <li>节假日：已按国务院办公厅 2027 年放假安排预置（2026 年 12 月无法定假日）。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- day editor -->
+<div class="mask" id="mask">
+  <div class="sheet">
+    <h3 id="sTitle"></h3>
+    <div class="seg"><button id="sWork">上班 / 乘车</button><button id="sOff">休息</button></div>
+    <div class="step"><span>地铁次数</span><div class="ctl"><button data-k="trips" data-d="-1">−</button><output id="oTrips"></output><button data-k="trips" data-d="1">+</button></div></div>
+    <div class="step"><span>其中 公交→地铁</span><div class="ctl"><button data-k="b2m" data-d="-1">−</button><output id="oB2m"></output><button data-k="b2m" data-d="1">+</button></div></div>
+    <div class="step"><span>其中 地铁→公交</span><div class="ctl"><button data-k="m2b" data-d="-1">−</button><output id="oM2b"></output><button data-k="m2b" data-d="1">+</button></div></div>
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button id="sReset">恢复默认</button>
+      <button class="pri" id="sDone">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- data ----------
+const PACKS=[{n:35,p:190},{n:45,p:210},{n:60,p:270},{n:90,p:390}];
+const THRESH=90, DISC=0.9;
+const HOL=new Set(["2027-01-01","2027-01-02","2027-01-03",
+ "2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-02-11","2027-02-12","2027-02-13",
+ "2027-04-03","2027-04-04","2027-04-05",
+ "2027-05-01","2027-05-02","2027-05-03","2027-05-04","2027-05-05",
+ "2027-06-09","2027-09-15",
+ "2027-10-01","2027-10-02","2027-10-03","2027-10-04","2027-10-05","2027-10-06","2027-10-07"]);
+const MAKEUP=new Set(["2027-01-31","2027-02-14","2027-05-08","2027-09-26","2027-10-09"]);
+
+// ---------- state ----------
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let overrides=store.get("shm_ov")||{};
+const FIELDS=["fare","start","len","tpd","prior","b2m","m2b","busFare"];
+const saved=store.get("shm_set");
+if(saved) FIELDS.forEach(f=>{if(saved[f]!=null) $(f).value=saved[f]});
+
+function S(){
+  return {fare:+$("fare").value||0,start:$("start").value||"2026-12-01",len:+$("len").value,tpd:Math.max(0,+$("tpd").value||0),
+    prior:+$("prior").value||0,b2m:Math.max(0,+$("b2m").value||0),m2b:Math.max(0,+$("m2b").value||0),busFare:+$("busFare").value||0};
+}
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function defaultWork(d){const k=key(d);if(HOL.has(k))return false;if(MAKEUP.has(k))return true;const w=d.getDay();return w!==0&&w!==6;}
+function plan(d,s){
+  const k=key(d),o=overrides[k]||{};
+  const work=o.work!=null?o.work:defaultWork(d);
+  let trips=o.trips!=null?o.trips:(work?s.tpd:0);
+  if(!work&&o.trips==null) trips=0;
+  let b2m=o.b2m!=null?o.b2m:(work?s.b2m:0), m2b=o.m2b!=null?o.m2b:(work?s.m2b:0);
+  b2m=Math.min(b2m,trips); m2b=Math.min(m2b,trips-b2m);
+  return {work,trips,b2m,m2b,custom:!!overrides[k]};
+}
+function windowDays(s){const st=parse(s.start);return Array.from({length:s.len},(_,i)=>addDays(st,i));}
+
+// ---------- fare by km ----------
+function fareByKm(km){
+  if(!(km>0))return null;
+  const b=[4,8,12,16,23,30,40,50];
+  for(let i=0;i<b.length;i++) if(km<=b[i]+1e-9) return 3+i;
+  return 10+Math.ceil((km-50)/15-1e-9);
+}
+
+// ---------- simulation ----------
+function simulate(s,pack){
+  const N=pack?pack.n:0;
+  let used=0,metro=pack?pack.p:0,bus=0,overflow=0,cardTrips=0;
+  const cum={}, reach={};
+  const startMonth=s.start.slice(0,7);
+  for(const d of windowDays(s)){
+    const p=plan(d,s), k=key(d), mon=k.slice(0,7);
+    for(let t=0;t<p.trips;t++){
+      const isB2M=t<p.b2m, isM2B=!isB2M&&t<p.b2m+p.m2b;
+      if(isB2M||isM2B) bus+=s.busFare; // bus leg, full price by default
+      if(used<N){used++;continue;}
+      if(N) overflow++;
+      cardTrips++;
+      let f=s.fare; if(isB2M) f=Math.max(0,f-1);
+      if(cum[mon]==null) cum[mon]=(mon===startMonth?s.prior:0);
+      const paid=cum[mon]>=THRESH-1e-9?f*DISC:f;
+      cum[mon]+=paid; metro+=paid;
+      if(cum[mon]>=THRESH-1e-9&&!reach[mon]) reach[mon]=k;
+      if(isM2B) bus-=Math.min(1,s.busFare);
+    }
+  }
+  return {metro,bus,total:metro+bus,used,unused:N?N-used:0,overflow,cardTrips,cum,reach};
+}
+
+// ---------- render calendar ----------
+function renderCal(){
+  const s=S(),days=windowDays(s),inSet=new Set(days.map(key));
+  const months=[];{let d=new Date(days[0].getFullYear(),days[0].getMonth(),1);const last=days[days.length-1];
+    while(d<=last){months.push(d);d=new Date(d.getFullYear(),d.getMonth()+1,1);}}
+  let h="";
+  for(const m of months){
+    h+=`<div class="cal-month"><h3>${m.getFullYear()} 年 ${m.getMonth()+1} 月</h3><div class="cal">`;
+    "一二三四五六日".split("").forEach(c=>h+=`<div class="dow">${c}</div>`);
+    const lead=(m.getDay()+6)%7; for(let i=0;i<lead;i++) h+=`<div></div>`;
+    const dim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+    for(let i=1;i<=dim;i++){
+      const d=new Date(m.getFullYear(),m.getMonth(),i),k=key(d);
+      if(!inSet.has(k)){h+=`<div class="day out"><div class="d">${i}</div></div>`;continue;}
+      const p=plan(d,s);
+      const tag=HOL.has(k)?'<span class="tag h">休</span>':MAKEUP.has(k)?'<span class="tag w">班</span>':"";
+      let t=p.trips?`${p.trips}次`:"—";
+      if(p.b2m||p.m2b) t+=`<br>换${p.b2m+p.m2b}`;
+      h+=`<div class="day in ${p.trips?'work':''}" data-k="${k}">${p.custom?'<i class="dot"></i>':''}${tag}<div class="d">${i}</div><div class="t">${t}</div></div>`;
+    }
+    h+=`</div></div>`;
+  }
+  $("calendar").innerHTML=h;
+}
+
+// ---------- render results ----------
+const y=v=>"¥"+(Math.round(v*100)/100).toFixed(2).replace(/\.00$/,"");
+function renderResults(){
+  const s=S();
+  const days=windowDays(s);
+  let trips=0,workdays=0,xfer=0;
+  days.forEach(d=>{const p=plan(d,s);trips+=p.trips;if(p.trips)workdays++;xfer+=p.b2m+p.m2b;});
+  $("kpis").innerHTML=`<div class="kpi"><b>${workdays}</b><span>乘车天数</span></div><div class="kpi"><b>${trips}</b><span>地铁次数</span></div><div class="kpi"><b>${xfer}</b><span>公交换乘</span></div>`;
+  const opts=[{name:"全程刷卡",r:simulate(s,null)}].concat(PACKS.map(p=>({name:`${p.n}次卡 ¥${p.p}`,pack:p,r:simulate(s,p)})));
+  const base=opts[0].r.total;
+  const best=opts.reduce((a,b)=>b.r.total<a.r.total-1e-9?b:a);
+  let bh=`<div class="best">推荐：<b>${best.name}</b>，30 天合计 <b>${y(best.r.total)}</b>`;
+  if(best.pack){
+    bh+=`，比全程刷卡省 <b>${y(base-best.r.total)}</b>。`;
+    if(best.r.overflow) bh+=` 次卡用完后还有 ${best.r.overflow} 次需刷卡。`;
+    if(best.r.unused) bh+=` 会剩 ${best.r.unused} 次用不完。`;
+  }else{
+    const second=opts.slice(1).reduce((a,b)=>b.r.total<a.r.total?b:a);
+    bh+=`。最划算的次卡是 ${second.name}，但要多花 ${y(second.r.total-base)}。`;
+  }
+  if(!s.fare) bh=`<div class="best">请先填写单程地铁票价。`;
+  $("best").innerHTML=bh+"</div>";
+  let t=`<tr><th>方案</th><th>地铁</th><th>换乘公交</th><th>合计</th><th>对比刷卡</th><th>次卡余/超</th></tr>`;
+  opts.forEach(o=>{
+    const diff=o.r.total-base;
+    const ex=o.pack?(o.r.unused?`余 ${o.r.unused}`:o.r.overflow?`超 ${o.r.overflow}`:"刚好"):"—";
+    t+=`<tr class="${o===best&&s.fare?'win':''}"><td>${o.name}</td><td>${y(o.r.metro)}</td><td>${y(o.r.bus)}</td><td>${y(o.r.total)}</td><td>${o.pack?(diff<=0?"省 "+y(-diff):"多 "+y(diff)):"—"}</td><td>${ex}</td></tr>`;
+  });
+  $("tbl").innerHTML=t;
+  const c=opts[0].r;
+  const md=Object.keys(c.cum).map(m=>{const [yy,mm]=m.split("-");return `${+mm}月累计 ${y(c.cum[m])}`+(c.reach[m]?`（${+c.reach[m].slice(5,7)}/${+c.reach[m].slice(8)} 达到满额，之后9折）`:`（未满 90 元）`);});
+  $("mdetail").innerHTML=md.length?"全程刷卡的满额情况："+md.join("；"):"";
+}
+
+function renderAll(){
+  const s=S(); store.set("shm_set",Object.fromEntries(FIELDS.map(f=>[f,$(f).value])));
+  const kf=fareByKm(+$("km").value);
+  $("kmFare").innerHTML=kf?`按里程计算：<b>${kf} 元</b> <button id="useKm" style="padding:3px 10px;margin-left:6px">用这个票价</button>`:"";
+  if(kf) $("useKm").onclick=()=>{$("fare").value=kf;renderAll();};
+  renderCal(); renderResults();
+}
+FIELDS.concat(["km"]).forEach(f=>$(f).addEventListener("input",renderAll));
+
+// ---------- day editor ----------
+let cur=null,draft=null;
+$("calendar").addEventListener("click",e=>{
+  const el=e.target.closest(".day.in"); if(!el) return;
+  cur=el.dataset.k; const d=parse(cur), p=plan(d,S());
+  draft={work:p.work,trips:p.trips,b2m:p.b2m,m2b:p.m2b};
+  const wd="日一二三四五六"[d.getDay()];
+  $("sTitle").textContent=`${d.getMonth()+1}月${d.getDate()}日 周${wd}`+(HOL.has(cur)?" · 法定假日":MAKEUP.has(cur)?" · 调休上班":"");
+  paintSheet(); $("mask").classList.add("on");
+});
+function paintSheet(){
+  $("sWork").classList.toggle("on",draft.work);$("sOff").classList.toggle("on",!draft.work);
+  $("oTrips").textContent=draft.trips;$("oB2m").textContent=draft.b2m;$("oM2b").textContent=draft.m2b;
+}
+$("sWork").onclick=()=>{const s=S();draft.work=true;if(!draft.trips){draft.trips=s.tpd;draft.b2m=s.b2m;draft.m2b=s.m2b;}paintSheet();};
+$("sOff").onclick=()=>{draft.work=false;draft.trips=0;draft.b2m=0;draft.m2b=0;paintSheet();};
+document.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k; draft[k]=Math.max(0,Math.min(10,draft[k]+(+b.dataset.d)));
+  if(draft.b2m+draft.m2b>draft.trips){ if(k==="trips"){draft.m2b=Math.max(0,draft.trips-draft.b2m);draft.b2m=Math.min(draft.b2m,draft.trips);} else draft[k]--; }
+  if(k==="trips"&&draft.trips>0) draft.work=true;
+  paintSheet();
+});
+function close(){ $("mask").classList.remove("on"); cur=null; }
+$("sDone").onclick=()=>{
+  const d=parse(cur), s=S(), dw=defaultWork(d);
+  const def={work:dw,trips:dw?s.tpd:0,b2m:dw?Math.min(s.b2m,s.tpd):0,m2b:dw?Math.min(s.m2b,Math.max(0,s.tpd-s.b2m)):0};
+  const same=["work","trips","b2m","m2b"].every(k=>def[k]===draft[k]);
+  if(same) delete overrides[cur]; else overrides[cur]={...draft};
+  store.set("shm_ov",overrides); close(); renderAll();
+};
+$("sReset").onclick=()=>{delete overrides[cur];store.set("shm_ov",overrides);close();renderAll();};
+$("mask").addEventListener("click",e=>{if(e.target.id==="mask")close();});
+$("resetAll").onclick=()=>{overrides={};store.set("shm_ov",overrides);renderAll();};
+
+renderAll();
+</script>
+</body>
+</html>
