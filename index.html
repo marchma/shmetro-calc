@@ -161,7 +161,7 @@ tr.win td{color:var(--good);font-weight:600}
     <ul class="notes hint" style="padding-left:18px;margin:0">
       <li>计次票：35 次 190 元、45 次 210 元、60 次 270 元、90 次 390 元；激活日起 30 个自然日内有效，不按里程计费；不与满额优惠、公交换乘优惠同享。</li>
       <li>次卡用完后的行程按原价刷卡（含满额与换乘优惠），这部分在模拟中会按日期接着算。</li>
-      <li>满额：同一支付渠道、同一自然月地铁累计满 90 元后，之后的车费打 9 折，次月 1 日清零。累计在 90 元前的那一笔原价，之后的每笔打折。请确保刷卡始终用同一渠道（同一张交通卡或同一个乘车码账号），否则无法累计。</li>
+      <li>满额：同一支付渠道、同一自然月地铁累计满 90 元后，之后的车费打 9 折，次月 1 日清零。只要某一笔加上后当月累计达到或超过 90 元，这一笔就开始打 9 折（例：单程 8 元，乘 11 次累计 88 元，第 12 次起 9 折；单程 6 元，第 15 次正好满 90 元，这一笔就打折）。次月第一次进站时累计清零。累计只算地铁车费（实付金额），公交车费不计入。请确保刷卡始终用同一渠道（同一张交通卡或同一个乘车码账号），否则无法累计。</li>
       <li>假设①：公交→地铁时，先减 1 元再判断是否打 9 折，满额累计按实付金额计算。</li>
       <li>假设②：有效期按「含激活日共 30 天」计算；官方说法是「激活日及之后 30 个自然日」，如理解为 31 天可在上方切换。</li>
       <li>节假日：已按国务院办公厅 2027 年放假安排预置（2026 年 12 月无法定假日）。</li>
@@ -248,9 +248,12 @@ function simulate(s,pack){
       cardTrips++;
       let f=s.fare; if(isB2M) f=Math.max(0,f-1);
       if(cum[mon]==null) cum[mon]=(mon===startMonth?s.prior:0);
-      const paid=cum[mon]>=THRESH-1e-9?f*DISC:f;
+      // 满额：本笔加上后当月地铁累计达到 90 元，本笔即享 9 折（例：8 元×11 次=88，第 12 次起 9 折）
+      // 累计只计地铁实付金额，公交不计入
+      const hit=cum[mon]+f>=THRESH-1e-9;
+      const paid=hit?f*DISC:f;
       cum[mon]+=paid; metro+=paid;
-      if(cum[mon]>=THRESH-1e-9&&!reach[mon]) reach[mon]=k;
+      if(hit&&!reach[mon]) reach[mon]=k;
       if(isM2B) bus-=Math.min(1,s.busFare);
     }
   }
@@ -312,7 +315,7 @@ function renderResults(){
   });
   $("tbl").innerHTML=t;
   const c=opts[0].r;
-  const md=Object.keys(c.cum).map(m=>{const [yy,mm]=m.split("-");return `${+mm}月累计 ${y(c.cum[m])}`+(c.reach[m]?`（${+c.reach[m].slice(5,7)}/${+c.reach[m].slice(8)} 达到满额，之后9折）`:`（未满 90 元）`);});
+  const md=Object.keys(c.cum).map(m=>{const [yy,mm]=m.split("-");return `${+mm}月累计 ${y(c.cum[m])}`+(c.reach[m]?`（${+c.reach[m].slice(5,7)}/${+c.reach[m].slice(8)} 起享9折）`:`（未满 90 元）`);});
   $("mdetail").innerHTML=md.length?"全程刷卡的满额情况："+md.join("；"):"";
 }
 
