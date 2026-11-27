@@ -8,15 +8,17 @@
 :root{
   --bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#667085;--line:#e4e7ec;
   --accent:#d6262f;--accent-soft:#fde8e9;--good:#12805c;--good-soft:#e3f5ee;
+  --even:#175cd3;--even-soft:#e8f0ff;
   --off:#eef0f3;--warn:#b54708;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#121417;--card:#1c1f24;--ink:#e8eaee;--sub:#98a2b3;--line:#2c3038;
-  --accent:#ff5a63;--accent-soft:#3a1d20;--good:#3ccf91;--good-soft:#16302a;--off:#24282f;--warn:#f5a35c;}
+  --accent:#ff5a63;--accent-soft:#3a1d20;--good:#3ccf91;--good-soft:#16302a;--even:#84adff;--even-soft:#172b4d;--off:#24282f;--warn:#f5a35c;}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:16px 14px 80px}
+.wrap.period-view{max-width:1280px}
 h1{font-size:20px;margin:4px 0 2px}
 .lead{color:var(--sub);font-size:13px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -24,6 +26,8 @@ h1{font-size:20px;margin:4px 0 2px}
 .num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;align-items:center;justify-content:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+label.toggle{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+label.toggle input{width:auto;margin:0}
 input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
 button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -32,6 +36,8 @@ button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 details summary{cursor:pointer;color:var(--sub);font-size:13px}
 a{color:var(--accent)}
 /* calendar */
+.calendar-scroll{overflow-x:auto}
+.calendar-grid{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:12px;align-items:start}
 .cal-month{margin-top:8px}
 .cal-month h3{font-size:14px;margin:8px 0 6px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -46,6 +52,20 @@ a{color:var(--accent)}
 .tag.h{color:var(--good)} .tag.w{color:var(--warn)}
 .day .dot{position:absolute;left:4px;top:4px;width:5px;height:5px;border-radius:50%;background:var(--warn)}
 .day.in{cursor:pointer}
+.day.pass-odd{--pass-color:var(--good);--pass-soft:var(--good-soft)}
+.day.pass-even{--pass-color:var(--even);--pass-soft:var(--even-soft)}
+.day.opt-card{background:var(--pass-soft);border-color:var(--pass-color)}
+.day.opt-cash{background:var(--accent-soft);border-color:var(--accent)}
+.day.opt-cash.pass-odd,.day.opt-cash.pass-even{border-color:var(--pass-color);border-style:dashed}
+.day.opt-mixed{background:linear-gradient(135deg,var(--pass-soft) 50%,var(--accent-soft) 50%);border-color:var(--pass-color)}
+.day.opt-dual{background:linear-gradient(135deg,var(--good-soft) 50%,var(--even-soft) 50%);border-color:var(--pass-color)}
+.day.opt-covered{background:var(--off);border:1px dashed var(--pass-color)}
+.day.opt-card .t{color:var(--pass-color)}
+.day .activation{position:absolute;left:2px;bottom:1px;font-size:9px;color:var(--pass-color);font-weight:700}
+.day.has-expiry{min-height:62px;padding-bottom:12px}
+.day .expiry{font-size:9px;color:var(--sub);line-height:1.2}
+.tabs{margin-bottom:12px}
+[hidden]{display:none!important}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:6px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 /* results */
@@ -79,7 +99,7 @@ tr.win td{color:var(--good);font-weight:600}
 <body>
 <div class="wrap">
   <h1>上海地铁：计次票 还是 刷卡？</h1>
-  <p class="lead">按 2026-12-01 起执行的新票价与优惠规则，逐日模拟 30 天内的实际花费。</p>
+  <p class="lead">按 2026-12-01 起执行的新票价与优惠规则，逐日模拟实际花费。</p>
 
   <!-- 1 fare -->
   <div class="card">
@@ -107,14 +127,16 @@ tr.win td{color:var(--good);font-weight:600}
   <div class="card">
     <h2><span class="num">2</span>次卡周期与每日出行</h2>
     <div class="grid2">
-      <label class="f">次卡激活日<input id="start" type="date" min="2026-12-01" max="2027-12-31" value="2026-12-01"></label>
+      <label class="f"><span id="startLabel">次卡激活日</span><input id="start" type="date" min="2026-12-01" max="2027-12-31" value="2026-12-01"></label>
       <label class="f">有效天数（含激活日）
         <select id="len"><option value="30" selected>30 天</option><option value="31">31 天</option></select>
       </label>
       <label class="f">工作日每天地铁次数<input id="tpd" type="number" min="0" max="10" step="1" value="2"></label>
-      <label class="f">激活日前本月已刷地铁（元）<input id="prior" type="number" min="0" step="1" value="0"></label>
+      <label class="f"><span id="priorLabel">激活日前本月已刷地铁（元）</span><input id="prior" type="number" min="0" step="1" value="0"></label>
     </div>
-    <div class="hint">「已刷地铁」用于满额：激活日之前当月已在同一渠道累计的地铁消费。</div>
+    <div class="hint">「已刷地铁」用于满额：计算开始日之前当月已在同一渠道累计的地铁消费。</div>
+    <label class="toggle"><input id="sameDay" type="checkbox">允许旧卡用完当天激活新卡接续乘车</label>
+    <div class="hint">开启后先用完旧卡，再用新卡支付当天剩余行程；关闭时最早从次日起激活。</div>
   </div>
 
   <!-- 3 bus -->
@@ -131,6 +153,13 @@ tr.win td{color:var(--good);font-weight:600}
     </div>
   </div>
 
+  <div class="seg tabs" role="tablist" aria-label="计算方式">
+    <button id="tabSingle" class="on" role="tab" aria-selected="true" aria-controls="singlePanel">单张次卡比较</button>
+    <button id="tabOptimize" role="tab" aria-selected="false" aria-controls="optPanel">最合算激活日</button>
+    <button id="tabManual" role="tab" aria-selected="false" aria-controls="manualPanel">人工选择激活日</button>
+  </div>
+
+  <div id="singlePanel" role="tabpanel" aria-labelledby="tabSingle">
   <!-- 4 calendar -->
   <div class="card">
     <h2><span class="num">4</span>日历（点日期可修改）</h2>
@@ -155,6 +184,73 @@ tr.win td{color:var(--good);font-weight:600}
     <div class="hint">「地铁」含次卡价格与超出次数部分的刷卡费用；「公交」为换乘的公交段花费；对比只算地铁和换乘公交，不含其他纯公交出行。</div>
     <div id="mdetail" class="hint"></div>
   </div>
+  </div>
+
+  <div id="optPanel" role="tabpanel" aria-labelledby="tabOptimize" hidden>
+    <div class="card">
+      <h2>独立优化每次激活日</h2>
+      <label class="f">计算结束日（含当天）
+        <input id="optEnd" type="date" min="2026-12-01" value="2027-12-31">
+      </label>
+      <div class="hint">综合比较整个计算范围内的刷卡、激活日期和卡种，选择总花费最低的组合；每张卡的激活日独立决定，不固定月内日期。休息日（包括手动修改的休息日）也可激活，激活当天计入有效期。末张卡只计算结束日之前的行程。</div>
+      <div class="hint">次卡未用完则等失效；用完当天能否激活下一张由上方开关控制。每月刷卡满额累计独立计算。节假日预置范围截至 2027 年，之后默认按周末休息，可在日历中手动调整。</div>
+    </div>
+    <div class="card">
+      <h2>优化结果</h2>
+      <div id="optResults"></div>
+    </div>
+    <div class="card">
+      <h2>优化日历（点日期可修改）</h2>
+      <div class="hint">点击计算范围内任意日期，可设置上班、休息及乘车次数，修改后自动重新计算。失效日标注与该卡激活日相差的自然日数。日历可横向滚动。</div>
+      <div class="calendar-scroll" role="region" aria-label="优化日历，可横向滚动" tabindex="0"><div id="optCalendar" class="calendar-grid"></div></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good-soft);border:1px solid var(--good)"></i>奇数张次卡乘车</span>
+        <span><i class="sw" style="background:var(--even-soft);border:1px solid var(--even)"></i>偶数张次卡乘车</span>
+        <span><i class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></i>刷卡乘车</span>
+        <span><i class="sw" style="background:linear-gradient(135deg,var(--good-soft) 50%,var(--even-soft) 50%)"></i>当天旧卡用尽后接续新卡</span>
+        <span><i class="sw" style="background:linear-gradient(135deg,var(--good-soft) 50%,var(--accent-soft) 50%);border:1px solid var(--good)"></i>当天次卡用尽后刷卡</span>
+        <span><i class="sw" style="background:var(--off);border:1px dashed var(--good)"></i>次卡有效期内不乘车（边框颜色区分奇偶）</span>
+        <span><i class="sw" style="background:var(--off)"></i>无次卡且不乘车</span>
+        <span><i class="sw" style="background:var(--warn);border-radius:50%"></i>手动修改过</span>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="optResetAll">清除所有手动修改</button></div>
+    </div>
+  </div>
+
+  <div id="manualPanel" role="tabpanel" aria-labelledby="tabManual" hidden>
+    <div class="card">
+      <h2>人工选择次卡</h2>
+      <label class="f">计算结束日（含当天）
+        <input id="manualEnd" type="date" min="2026-12-01" value="2027-12-31">
+      </label>
+      <div id="manualStorage" class="hint" role="alert"></div>
+      <div class="hint">点击日历日期选择激活日和卡种；在弹出的窗口中也可修改当天的上班、休息和乘车次数。休息日可激活，激活当天计入有效期。用完当天能否激活下一张由上方开关控制；未用完则等失效。</div>
+      <div class="hint">设置激活日时，会自动移除与之冲突的后续次卡，包括计算范围外的记录；与之前未用完的次卡冲突时不能设置。开始日前的次卡不计入计算；末张卡只计算结束日之前的行程。上班/休息修改与其他标签页共用。</div>
+      <div class="hint">节假日预置范围截至 2027 年，之后默认按周末休息，可在日历中手动调整。</div>
+      <div id="manualNotice" class="hint" role="status"></div>
+      <div id="manualList"></div>
+    </div>
+    <div class="card">
+      <h2>人工方案结果</h2>
+      <div id="manualResults" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h2>人工方案日历（点日期选择）</h2>
+      <div class="hint">失效日标注与该卡激活日相差的自然日数。日历可横向滚动。</div>
+      <div class="calendar-scroll" role="region" aria-label="人工方案日历，可横向滚动" tabindex="0"><div id="manualCalendar" class="calendar-grid"></div></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--good-soft);border:1px solid var(--good)"></i>奇数张次卡乘车</span>
+        <span><i class="sw" style="background:var(--even-soft);border:1px solid var(--even)"></i>偶数张次卡乘车</span>
+        <span><i class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></i>刷卡乘车</span>
+        <span><i class="sw" style="background:linear-gradient(135deg,var(--good-soft) 50%,var(--even-soft) 50%)"></i>当天旧卡用尽后接续新卡</span>
+        <span><i class="sw" style="background:linear-gradient(135deg,var(--good-soft) 50%,var(--accent-soft) 50%);border:1px solid var(--good)"></i>当天次卡用尽后刷卡</span>
+        <span><i class="sw" style="background:var(--off);border:1px dashed var(--good)"></i>次卡有效期内不乘车（边框颜色区分奇偶）</span>
+        <span><i class="sw" style="background:var(--off)"></i>无次卡且不乘车</span>
+        <span><i class="sw" style="background:var(--warn);border-radius:50%"></i>手动修改过</span>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="manualResetWork">清除所有上班/休息修改</button></div>
+    </div>
+  </div>
 
   <div class="card">
     <h2>计算规则与假设</h2>
@@ -166,6 +262,27 @@ tr.win td{color:var(--good);font-weight:600}
       <li>假设②：有效期按「含激活日共 30 天」计算；官方说法是「激活日及之后 30 个自然日」，如理解为 31 天可在上方切换。</li>
       <li>节假日：已按国务院办公厅 2027 年放假安排预置（2026 年 12 月无法定假日）。</li>
     </ul>
+  </div>
+</div>
+
+<div class="mask" id="manualMask">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+    <h3 id="manualTitle"></h3>
+    <label class="f">次卡种类
+      <select id="manualPack">
+        <option value="35">35 次 ¥190</option>
+        <option value="45">45 次 ¥210</option>
+        <option value="60">60 次 ¥270</option>
+        <option value="90">90 次 ¥390</option>
+      </select>
+    </label>
+    <div id="manualError" class="hint" role="alert"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="pri" id="manualSave">设置激活</button>
+      <button id="manualRemove">取消此日激活</button>
+      <button id="manualEditWork">修改上班/休息</button>
+      <button id="manualClose">关闭</button>
+    </div>
   </div>
 </div>
 
@@ -203,14 +320,23 @@ let overrides=store.get("shm_ov")||{};
 const FIELDS=["fare","start","len","tpd","prior","b2m","m2b","busFare"];
 const saved=store.get("shm_set");
 if(saved) FIELDS.forEach(f=>{if(saved[f]!=null) $(f).value=saved[f]});
+const savedEnd=store.get("shm_opt_end");
+if(savedEnd) $("optEnd").value=savedEnd;
+const savedManualEnd=store.get("shm_manual_end");
+if(savedManualEnd) $("manualEnd").value=savedManualEnd;
+$("sameDay").checked=store.get("shm_same_day")===true;
+let manualPasses=store.get("shm_manual_passes")||{};
+let activeTab="single";
 
 function S(){
   return {fare:+$("fare").value||0,start:$("start").value||"2026-12-01",len:+$("len").value,tpd:Math.max(0,+$("tpd").value||0),
-    prior:+$("prior").value||0,b2m:Math.max(0,+$("b2m").value||0),m2b:Math.max(0,+$("m2b").value||0),busFare:+$("busFare").value||0};
+    prior:+$("prior").value||0,b2m:Math.max(0,+$("b2m").value||0),m2b:Math.max(0,+$("m2b").value||0),busFare:+$("busFare").value||0,allowSameDay:$("sameDay").checked};
 }
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const compareDates=(a,b)=>parse(a)-parse(b);
+const monthKey=k=>k.slice(0,k.lastIndexOf("-"));
 const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 function defaultWork(d){const k=key(d);if(HOL.has(k))return false;if(MAKEUP.has(k))return true;const w=d.getDay();return w!==0&&w!==6;}
 function plan(d,s){
@@ -233,19 +359,21 @@ function fareByKm(km){
 }
 
 // ---------- simulation ----------
-function simulate(s,pack){
+function simulate(s,pack,days=windowDays(s),initialCum=null,plans=null,firstSkip=0,lastLimit=null){
   const N=pack?pack.n:0;
   let used=0,metro=pack?pack.p:0,bus=0,overflow=0,cardTrips=0;
-  const cum={}, reach={};
-  const startMonth=s.start.slice(0,7);
-  for(const d of windowDays(s)){
-    const p=plan(d,s), k=key(d), mon=k.slice(0,7);
-    for(let t=0;t<p.trips;t++){
+  const cum=initialCum?{...initialCum}:{}, reach={}, daily={};
+  const startMonth=monthKey(s.start);
+  for(const [i,d] of days.entries()){
+    const k=key(d), p=plans?plans[k]:plan(d,s), mon=monthKey(k);
+    const day={pass:0,cash:0};
+    const first=i===0?firstSkip:0, last=i===days.length-1&&lastLimit!=null?lastLimit:p.trips;
+    for(let t=first;t<last;t++){
       const isB2M=t<p.b2m, isM2B=!isB2M&&t<p.b2m+p.m2b;
       if(isB2M||isM2B) bus+=s.busFare; // bus leg, full price by default
-      if(used<N){used++;continue;}
+      if(used<N){used++;day.pass++;continue;}
       if(N) overflow++;
-      cardTrips++;
+      cardTrips++;day.cash++;
       let f=s.fare; if(isB2M) f=Math.max(0,f-1);
       if(cum[mon]==null) cum[mon]=(mon===startMonth?s.prior:0);
       // 满额：本笔加上后当月地铁累计达到 90 元，本笔即享 9 折（例：8 元×11 次=88，第 12 次起 9 折）
@@ -256,8 +384,9 @@ function simulate(s,pack){
       if(hit&&!reach[mon]) reach[mon]=k;
       if(isM2B) bus-=Math.min(1,s.busFare);
     }
+    daily[k]=day;
   }
-  return {metro,bus,total:metro+bus,used,unused:N?N-used:0,overflow,cardTrips,cum,reach};
+  return {metro,bus,total:metro+bus,used,unused:N?N-used:0,overflow,cardTrips,cum,reach,daily};
 }
 
 // ---------- render calendar ----------
@@ -319,25 +448,289 @@ function renderResults(){
   $("mdetail").innerHTML=md.length?"全程刷卡的满额情况："+md.join("；"):"";
 }
 
+// ---------- whole-period activation optimization ----------
+function periodDays(s,end){
+  const days=[];
+  for(let d=parse(s.start);d<=end;d=addDays(d,1)) days.push(d);
+  return days;
+}
+
+function evaluateActions(s,days,actions){
+  const baseline=simulate(s,null,days), timeline={}, purchases=[];
+  const nextPasses=new Array(actions.length);
+  let nextPass=null;
+  for(let i=actions.length-1;i>=0;i--){
+    nextPasses[i]=nextPass;
+    if(actions[i].pack) nextPass=actions[i];
+  }
+  let cum={},total=0,active=null;
+  for(const [i,action] of actions.entries()){
+    const period=days.slice(action.start,action.end);
+    const next=nextPasses[i], nextEnd=next?next.start+(next.startTrip?1:0):days.length;
+    const comparisonEnd=Math.min(days.length,action.start+s.len,nextEnd);
+    const comparison=action.pack?days.slice(action.start,comparisonEnd):null;
+    const comparisonLimit=next&&next.startTrip&&comparisonEnd===next.start+1?next.startTrip:null;
+    const cash=action.pack?simulate(s,null,comparison,cum,null,action.startTrip||0,comparisonLimit):null;
+    const passCost=action.pack?simulate(s,action.pack,comparison,cum,null,action.startTrip||0,comparisonLimit):null;
+    const result=simulate(s,action.pack,period,cum,null,action.startTrip||0,action.lastTrip);
+    total+=result.total;
+    const lastMonth=monthKey(key(period[period.length-1]));
+    cum=result.cum[lastMonth]==null?{}:{[lastMonth]:result.cum[lastMonth]};
+    if(action.pack){
+      const start=key(days[action.start]), expiry=key(addDays(days[action.start],s.len-1));
+      active={number:purchases.length+1,expiry};
+      purchases.push({start,expiry,pack:action.pack,saving:cash.total-passCost.total,used:result.used,unused:result.unused});
+    }
+    for(const d of period){
+      const date=key(d),covered=!!active&&compareDates(date,active.expiry)<=0;
+      const previous=timeline[date]||{pass:0,cash:0,passParts:[]};
+      const day=result.daily[date];
+      if(action.pack&&day.pass) previous.passParts.push({number:active.number,trips:day.pass});
+      timeline[date]={...previous,pass:previous.pass+day.pass,cash:previous.cash+day.cash,covered,passNumber:covered?active.number:null};
+    }
+    if(action.pack) timeline[key(days[action.start])].activation=true;
+  }
+  return {days,baseline,total,timeline,purchases};
+}
+
+function passActionEnd(s,days,start,pack,plans=null,startTrip=0){
+  const limit=Math.min(days.length,start+s.len);
+  let trips=0;
+  for(let i=start;i<limit;i++){
+    const count=(plans?plans[key(days[i])]:plan(days[i],s)).trips,skip=i===start?startTrip:0;
+    if(trips+count-skip>=pack.n){
+      const lastTrip=skip+pack.n-trips;
+      if(s.allowSameDay&&lastTrip<count) return {end:i+1,lastTrip,nextDay:i,nextTrip:lastTrip};
+      return {end:i+1,lastTrip:null,nextDay:i+1,nextTrip:0};
+    }
+    trips+=count-skip;
+  }
+  return {end:limit,lastTrip:null,nextDay:limit,nextTrip:0};
+}
+
+function optimize(s,end){
+  const days=periodDays(s,end);
+  const plans=Object.fromEntries(days.map(d=>[key(d),plan(d,s)]));
+  const states=Array.from({length:days.length+1},()=>new Map());
+  const initial=Math.min(THRESH,s.prior);
+  states[0].set(0,new Map([[initial,{cost:0,cum:initial,prev:null,action:null}]]));
+  for(let i=0;i<days.length;i++){
+    const mon=monthKey(key(days[i]));
+    const dayTrips=plans[key(days[i])].trips;
+    for(let offset=0;offset<Math.max(1,dayTrips);offset++){
+      const nodes=states[i].get(offset); if(!nodes) continue;
+      const choices=[{pack:null,end:i+1,nextDay:i+1,nextTrip:0,lastTrip:null}];
+      for(const pack of PACKS) choices.push({pack,...passActionEnd(s,days,i,pack,plans,offset)});
+      for(const node of nodes.values()){
+      const initialCum={[mon]:node.cum};
+      for(const choice of choices){
+        const period=days.slice(i,choice.end);
+        const result=simulate(s,choice.pack,period,initialCum,plans,offset,choice.lastTrip);
+        const nextMon=choice.nextDay<days.length?monthKey(key(days[choice.nextDay])):null;
+        // 票价为整数元，九折后的累计精确到分，避免浮点误差产生重复状态。
+        const cum=nextMon?Math.round(Math.min(THRESH,result.cum[nextMon]||0)*100)/100:0;
+        if(!states[choice.nextDay].has(choice.nextTrip)) states[choice.nextDay].set(choice.nextTrip,new Map());
+        const nextStates=states[choice.nextDay].get(choice.nextTrip);
+        const cost=node.cost+result.total, previous=nextStates.get(cum);
+        if(!previous||cost<previous.cost-1e-9){
+          nextStates.set(cum,{cost,cum,prev:node,action:{start:i,end:choice.end,pack:choice.pack,startTrip:offset,lastTrip:choice.lastTrip}});
+        }
+      }
+      }
+    }
+  }
+  const final=states[days.length].get(0).get(0), actions=[];
+  for(let node=final;node.prev;node=node.prev) actions.push(node.action);
+  actions.reverse();
+  return evaluateActions(s,days,actions);
+}
+
+function renderPeriodResults(result,endValue,target,emptyMessage){
+  const diff=result.baseline.total-result.total;
+  let html=`<div class="sum"><div class="kpi"><b>${result.purchases.length}</b><span>购买次卡</span></div><div class="kpi"><b>${y(result.total)}</b><span>方案合计</span></div><div class="kpi"><b>${y(result.baseline.total)}</b><span>全程刷卡</span></div></div>`;
+  html+=`<div class="best">整个计算范围比全程刷卡${diff>=0?"节省":"多花"} <b>${y(Math.abs(diff))}</b>。</div>`;
+  if(result.purchases.length){
+    html+='<div class="scroll"><table><tr><th>激活日</th><th>失效日</th><th>次卡</th><th>已用 / 剩余</th><th>本次对比刷卡</th></tr>';
+    for(const [i,p] of result.purchases.entries()){
+      html+=`<tr><td>${p.start}</td><td>${p.expiry}${compareDates(p.expiry,endValue)>0?"*":""}</td><td>第${i+1}张 ${p.pack.n}次 ${y(p.pack.p)}</td><td>${p.used} / ${p.unused}</td><td>${p.saving>=0?"省":"多"} ${y(Math.abs(p.saving))}</td></tr>`;
+    }
+    html+='</table></div><div class="hint">每次对比金额计算至该卡失效、下一张激活或计算结束日（以最早者为准），不包含对之后满额优惠的影响，不能简单相加。* 表示次卡在计算结束日之后失效，已用 / 剩余次数仅统计至结束日或下一张激活前。</div>';
+  }else html+=`<div class="hint">${emptyMessage}</div>`;
+  $(target).innerHTML=html;
+}
+
+function renderPeriodCalendar(result,s,target,manual){
+  const inSet=new Set(result.days.map(key));
+  const expiries=new Map(result.purchases.map((p,i)=>[p.expiry,i+1]));
+  let month=new Date(result.days[0].getFullYear(),result.days[0].getMonth(),1),cal="";
+  const last=result.days[result.days.length-1];
+  while(month<=last){
+    cal+=`<div class="cal-month"><h3>${month.getFullYear()} 年 ${month.getMonth()+1} 月</h3><div class="cal">`;
+    "一二三四五六日".split("").forEach(c=>cal+=`<div class="dow">${c}</div>`);
+    for(let i=0;i<(month.getDay()+6)%7;i++) cal+="<div></div>";
+    const dim=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+    for(let i=1;i<=dim;i++){
+      const d=new Date(month.getFullYear(),month.getMonth(),i),k=key(d);
+      if(!inSet.has(k)){cal+=`<div class="day out"><div class="d">${i}</div></div>`;continue;}
+      const p=plan(d,s), item=result.timeline[k];
+      const cls=item.passParts.length>1?"opt-dual":item.pass&&item.cash?"opt-mixed":item.pass?"opt-card":item.cash?"opt-cash":item.covered?"opt-covered":"";
+      const parity=item.covered?(item.passNumber%2?"pass-odd":"pass-even"):"";
+      const status=item.passParts.length>1?`双卡${item.pass}次`:item.pass&&item.cash?`次${item.pass} 刷${item.cash}`:item.pass?`次卡${item.pass}次`:item.cash?`刷卡${item.cash}次`:"—";
+      const passDetail=item.passParts.map(part=>`第${part.number}张使用${part.trips}次`).join("，");
+      const tag=HOL.has(k)?'<span class="tag h">休</span>':MAKEUP.has(k)?'<span class="tag w">班</span>':"";
+      const expiry=expiries.get(k);
+      cal+=`<button type="button" class="day in ${cls} ${parity} ${expiry?"has-expiry":""}" data-k="${k}" aria-label="${k}，${item.activation?"激活，":""}${item.covered?`第${item.passNumber}张次卡有效期，`:""}${status}，${passDetail?passDetail+"，":""}${expiry?`第${expiry}张次卡与激活日相差${s.len-1}天，`:""}${manual?"选择激活或修改出行":"点击修改"}">${p.custom?'<i class="dot"></i>':''}${tag}<div class="d">${i}</div><div class="t">${status}</div>${expiry?`<div class="expiry">第${expiry}张·相差${s.len-1}天</div>`:""}${item.activation?`<span class="activation">激活${item.passNumber}</span>`:""}</button>`;
+    }
+    cal+="</div></div>";
+    month=new Date(month.getFullYear(),month.getMonth()+1,1);
+  }
+  $(target).innerHTML=cal;
+}
+
+function periodInputError(s,endId){
+  const end=$(endId);
+  if(!$("start").value||!$("start").validity.valid||!end.value||!end.validity.valid||!Number.isFinite(parse(end.value).getTime())||compareDates(end.value,s.start)<0){
+    return "请选择有效的计算开始日和结束日，结束日不能早于开始日。";
+  }
+  if(!(s.fare>0)||FIELDS.filter(f=>f!=="start").some(f=>!$(f).validity.valid)){
+    return "请检查票价、次数及其他输入，单程地铁票价必须大于 0。";
+  }
+  return "";
+}
+
+function renderOptimization(){
+  const s=S(),endValue=$("optEnd").value,error=periodInputError(s,"optEnd");
+  if(error){
+    $("optResults").textContent=error;
+    $("optCalendar").innerHTML="";
+    return;
+  }
+  const result=optimize(s,parse(endValue));
+  renderPeriodResults(result,endValue,"optResults","计算范围内没有比刷卡更省钱的次卡方案。");
+  renderPeriodCalendar(result,s,"optCalendar",false);
+}
+
+function manualPassEntries(){
+  return Object.entries(manualPasses).sort((a,b)=>compareDates(a[0],b[0]));
+}
+
+function manualSchedule(entries,s){
+  const offsets=[0];
+  for(let i=1;i<entries.length;i++){
+    const [previous,n]=entries[i-1],current=entries[i][0],expiry=key(addDays(parse(previous),s.len-1));
+    let offset=0;
+    if(compareDates(current,expiry)<=0){
+      let trips=-offsets[i-1];
+      for(let d=parse(previous);d<parse(current);d=addDays(d,1)) trips+=plan(d,s).trips;
+      const remaining=n-trips;
+      if(remaining>0){
+        if(!s.allowSameDay||remaining>plan(parse(current),s).trips) return {error:`${previous} 的次卡到 ${current} 前尚未用完或不允许当天接续。`,offsets};
+        offset=remaining;
+      }
+    }
+    offsets.push(offset);
+  }
+  return {error:"",offsets};
+}
+
+function manualConflict(entries,s){
+  return manualSchedule(entries,s).error;
+}
+
+function manualSimulation(s,end,entries){
+  const days=periodDays(s,end), indexes=new Map(days.map((d,i)=>[key(d),i])),actions=[];
+  let cursor=0;
+  const inRange=entries.filter(([date])=>indexes.has(date));
+  const offsets=manualSchedule(inRange,s).offsets;
+  for(let i=0;i<inRange.length;i++){
+    const [date,n]=inRange[i];
+    const start=indexes.get(date);
+    if(cursor<start) actions.push({start:cursor,end:start,pack:null});
+    const next=i+1<inRange.length?indexes.get(inRange[i+1][0]):days.length;
+    const nextOffset=offsets[i+1]||0;
+    const endIndex=Math.min(days.length,start+s.len,next+(nextOffset?1:0));
+    const lastTrip=nextOffset&&endIndex===next+1?nextOffset:null;
+    actions.push({start,end:endIndex,pack:PACKS.find(p=>p.n===n),startTrip:offsets[i],lastTrip});
+    cursor=endIndex;
+  }
+  if(cursor<days.length) actions.push({start:cursor,end:days.length,pack:null});
+  return evaluateActions(s,days,actions);
+}
+
+function renderManual(){
+  const s=S(),endValue=$("manualEnd").value,entries=manualPassEntries();
+  const invalid=entries.some(([date,n])=>!/^\d{4,}-\d{2}-\d{2}$/.test(date)||key(parse(date))!==date||!PACKS.some(p=>p.n===n));
+  if(invalid){
+    $("manualList").innerHTML='<div class="hint">保存的次卡记录无效，请清除后重新设置。</div><button id="manualClear">清除所有次卡</button>';
+    $("manualResults").textContent="无法计算无效的次卡记录。";
+    $("manualCalendar").innerHTML="";
+    return;
+  }
+  let list=entries.length?'<div class="hint">已选择的次卡（范围外的记录不会计入）：</div>':'<div class="hint">尚未选择次卡，当前按全程刷卡计算。</div>';
+  for(const [date,n] of entries) list+=`<div class="row"><span>${date} · ${n}次卡</span><button type="button" data-remove-pass="${date}">删除</button></div>`;
+  if(entries.length) list+='<button id="manualClear" style="margin-top:8px">清除所有次卡</button>';
+  $("manualList").innerHTML=list;
+  const activeEntries=entries.filter(([date])=>compareDates(date,s.start)>=0&&compareDates(date,endValue)<=0);
+  const error=periodInputError(s,"manualEnd")||manualConflict(activeEntries,s);
+  if(error){
+    $("manualResults").textContent=error;
+    $("manualCalendar").innerHTML="";
+    return;
+  }
+  const result=manualSimulation(s,parse(endValue),entries);
+  renderPeriodResults(result,endValue,"manualResults","计算范围内没有选择次卡。");
+  renderPeriodCalendar(result,s,"manualCalendar",true);
+}
+
 function renderAll(){
   const s=S(); store.set("shm_set",Object.fromEntries(FIELDS.map(f=>[f,$(f).value])));
   const kf=fareByKm(+$("km").value);
   $("kmFare").innerHTML=kf?`按里程计算：<b>${kf} 元</b> <button id="useKm" style="padding:3px 10px;margin-left:6px">用这个票价</button>`:"";
   if(kf) $("useKm").onclick=()=>{$("fare").value=kf;renderAll();};
-  renderCal(); renderResults();
+  if(activeTab==="single"){renderCal();renderResults();}
+  else if(activeTab==="optimize") renderOptimization();
+  else renderManual();
 }
 FIELDS.concat(["km"]).forEach(f=>$(f).addEventListener("input",renderAll));
+$("sameDay").addEventListener("change",()=>{store.set("shm_same_day",$("sameDay").checked);renderAll();});
+$("optEnd").addEventListener("input",()=>{store.set("shm_opt_end",$("optEnd").value);renderAll();});
+$("manualEnd").addEventListener("input",()=>{
+  try{localStorage.setItem("shm_manual_end",JSON.stringify($("manualEnd").value));$("manualStorage").textContent="";}
+  catch(e){$("manualStorage").textContent="无法保存结束日，当前页面仍可计算。";}
+  renderAll();
+});
+function selectTab(tab){
+  activeTab=tab;
+  const single=tab==="single",opt=tab==="optimize",manual=tab==="manual";
+  document.querySelector(".wrap").classList.toggle("period-view",!single);
+  $("singlePanel").hidden=!single; $("optPanel").hidden=!opt; $("manualPanel").hidden=!manual;
+  for(const [id,selected] of [["tabSingle",single],["tabOptimize",opt],["tabManual",manual]]){
+    $(id).classList.toggle("on",selected);
+    $(id).setAttribute("aria-selected",String(selected));
+  }
+  $("startLabel").textContent=single?"次卡激活日":"计算开始日";
+  $("priorLabel").textContent=single?"激活日前本月已刷地铁（元）":"开始日前本月已刷地铁（元）";
+  renderAll();
+}
+$("tabSingle").onclick=()=>selectTab("single");
+$("tabOptimize").onclick=()=>selectTab("optimize");
+$("tabManual").onclick=()=>selectTab("manual");
 
 // ---------- day editor ----------
 let cur=null,draft=null;
-$("calendar").addEventListener("click",e=>{
+function openDay(e){
   const el=e.target.closest(".day.in"); if(!el) return;
-  cur=el.dataset.k; const d=parse(cur), p=plan(d,S());
+  editDay(el.dataset.k);
+}
+function editDay(date){
+  cur=date; const d=parse(cur), p=plan(d,S());
   draft={work:p.work,trips:p.trips,b2m:p.b2m,m2b:p.m2b};
   const wd="日一二三四五六"[d.getDay()];
   $("sTitle").textContent=`${d.getMonth()+1}月${d.getDate()}日 周${wd}`+(HOL.has(cur)?" · 法定假日":MAKEUP.has(cur)?" · 调休上班":"");
   paintSheet(); $("mask").classList.add("on");
-});
+}
+$("calendar").addEventListener("click",openDay);
+$("optCalendar").addEventListener("click",openDay);
 function paintSheet(){
   $("sWork").classList.toggle("on",draft.work);$("sOff").classList.toggle("on",!draft.work);
   $("oTrips").textContent=draft.trips;$("oB2m").textContent=draft.b2m;$("oM2b").textContent=draft.m2b;
@@ -361,6 +754,70 @@ $("sDone").onclick=()=>{
 $("sReset").onclick=()=>{delete overrides[cur];store.set("shm_ov",overrides);close();renderAll();};
 $("mask").addEventListener("click",e=>{if(e.target.id==="mask")close();});
 $("resetAll").onclick=()=>{overrides={};store.set("shm_ov",overrides);renderAll();};
+$("optResetAll").onclick=$("resetAll").onclick;
+$("manualResetWork").onclick=$("resetAll").onclick;
+
+// ---------- manual activation ----------
+let manualCur=null;
+function saveManualPasses(next){
+  try{
+    localStorage.setItem("shm_manual_passes",JSON.stringify(next));
+    manualPasses=next;
+    $("manualStorage").textContent="";
+    return true;
+  }catch(e){
+    $("manualStorage").textContent="无法保存次卡选择，请检查浏览器存储设置。";
+    $("manualError").textContent="无法保存次卡选择，请检查浏览器存储设置。";
+    return false;
+  }
+}
+function closeManual(){ $("manualMask").classList.remove("on"); manualCur=null; }
+$("manualCalendar").addEventListener("click",e=>{
+  const el=e.target.closest(".day.in"); if(!el) return;
+  manualCur=el.dataset.k;
+  $("manualTitle").textContent=manualCur+" 的次卡和出行";
+  $("manualPack").value=String(manualPasses[manualCur]||35);
+  $("manualRemove").hidden=!Object.prototype.hasOwnProperty.call(manualPasses,manualCur);
+  $("manualError").textContent="";
+  $("manualMask").classList.add("on");
+});
+$("manualSave").onclick=()=>{
+  const pack=PACKS.find(p=>p.n===+$("manualPack").value);
+  if(!pack){$("manualError").textContent="请选择有效的次卡种类。";return;}
+  const next={...manualPasses,[manualCur]:pack.n};
+  const s=S();
+  const entries=Object.entries(next).sort((a,b)=>compareDates(a[0],b[0]));
+  const previous=entries.filter(([date])=>compareDates(date,s.start)>=0&&compareDates(date,manualCur)<=0);
+  const error=manualConflict(previous,s);
+  if(error){$("manualError").textContent=error+" 请先删除或调整已有次卡。";return;}
+  const removed=[];
+  const kept=previous.slice();
+  for(const entry of entries){
+    if(compareDates(entry[0],manualCur)<=0) continue;
+    if(manualConflict(kept.concat([entry]),s)){delete next[entry[0]];removed.push(entry[0]);}
+    else kept.push(entry);
+  }
+  if(saveManualPasses(next)){
+    $("manualNotice").textContent=removed.length?`已自动移除冲突的后续激活日：${removed.join("、")}。`:"";
+    closeManual();renderAll();
+  }
+};
+$("manualRemove").onclick=()=>{
+  const next={...manualPasses};delete next[manualCur];
+  if(saveManualPasses(next)){$("manualNotice").textContent="";closeManual();renderAll();}
+};
+$("manualEditWork").onclick=()=>{const date=manualCur;closeManual();editDay(date);};
+$("manualClose").onclick=closeManual;
+$("manualMask").addEventListener("click",e=>{if(e.target.id==="manualMask")closeManual();});
+$("manualList").addEventListener("click",e=>{
+  const remove=e.target.closest("[data-remove-pass]");
+  if(remove){
+    const next={...manualPasses};delete next[remove.dataset.removePass];
+    if(saveManualPasses(next)){$("manualNotice").textContent="";renderAll();}
+  }else if(e.target.id==="manualClear"){
+    if(saveManualPasses({})){$("manualNotice").textContent="";renderAll();}
+  }
+});
 
 renderAll();
 </script>
