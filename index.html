@@ -36,8 +36,8 @@ button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 details summary{cursor:pointer;color:var(--sub);font-size:13px}
 a{color:var(--accent)}
 /* calendar */
-.calendar-scroll{overflow-x:auto}
-.calendar-grid{display:grid;grid-template-columns:repeat(4,minmax(260px,1fr));gap:12px;align-items:start}
+.calendar-scroll{min-width:0}
+.calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:start}
 .cal-month{margin-top:8px}
 .cal-month h3{font-size:14px;margin:8px 0 6px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -201,8 +201,8 @@ tr.win td{color:var(--good);font-weight:600}
     </div>
     <div class="card">
       <h2>优化日历（点日期可修改）</h2>
-      <div class="hint">点击计算范围内任意日期，可设置上班、休息及乘车次数，修改后自动重新计算。失效日标注与该卡激活日相差的自然日数。日历可横向滚动。</div>
-      <div class="calendar-scroll" role="region" aria-label="优化日历，可横向滚动" tabindex="0"><div id="optCalendar" class="calendar-grid"></div></div>
+      <div class="hint">点击计算范围内任意日期，可设置上班、休息及乘车次数，修改后自动重新计算。失效日标注与该卡激活日相差的自然日数。日历月份会根据可用宽度自动调整列数。</div>
+      <div class="calendar-scroll" role="region" aria-label="优化日历" tabindex="0"><div id="optCalendar" class="calendar-grid"></div></div>
       <div class="legend">
         <span><i class="sw" style="background:var(--good-soft);border:1px solid var(--good)"></i>奇数张次卡乘车</span>
         <span><i class="sw" style="background:var(--even-soft);border:1px solid var(--even)"></i>偶数张次卡乘车</span>
@@ -236,8 +236,8 @@ tr.win td{color:var(--good);font-weight:600}
     </div>
     <div class="card">
       <h2>人工方案日历（点日期选择）</h2>
-      <div class="hint">失效日标注与该卡激活日相差的自然日数。日历可横向滚动。</div>
-      <div class="calendar-scroll" role="region" aria-label="人工方案日历，可横向滚动" tabindex="0"><div id="manualCalendar" class="calendar-grid"></div></div>
+      <div class="hint">失效日标注与该卡激活日相差的自然日数。日历月份会根据可用宽度自动调整列数。</div>
+      <div class="calendar-scroll" role="region" aria-label="人工方案日历" tabindex="0"><div id="manualCalendar" class="calendar-grid"></div></div>
       <div class="legend">
         <span><i class="sw" style="background:var(--good-soft);border:1px solid var(--good)"></i>奇数张次卡乘车</span>
         <span><i class="sw" style="background:var(--even-soft);border:1px solid var(--even)"></i>偶数张次卡乘车</span>
