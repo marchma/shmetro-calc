@@ -366,7 +366,7 @@ function simulate(s,pack,days=windowDays(s),initialCum=null,plans=null,firstSkip
   const startMonth=monthKey(s.start);
   for(const [i,d] of days.entries()){
     const k=key(d), p=plans?plans[k]:plan(d,s), mon=monthKey(k);
-    const day={pass:0,cash:0};
+    const day={pass:0,cash:0,cashAmount:0};
     const first=i===0?firstSkip:0, last=i===days.length-1&&lastLimit!=null?lastLimit:p.trips;
     for(let t=first;t<last;t++){
       const isB2M=t<p.b2m, isM2B=!isB2M&&t<p.b2m+p.m2b;
@@ -381,6 +381,7 @@ function simulate(s,pack,days=windowDays(s),initialCum=null,plans=null,firstSkip
       const hit=cum[mon]+f>=THRESH-1e-9;
       const paid=hit?f*DISC:f;
       cum[mon]+=paid; metro+=paid;
+      day.cashAmount+=paid;
       if(hit&&!reach[mon]) reach[mon]=k;
       if(isM2B) bus-=Math.min(1,s.busFare);
     }
@@ -483,10 +484,10 @@ function evaluateActions(s,days,actions){
     }
     for(const d of period){
       const date=key(d),covered=!!active&&compareDates(date,active.expiry)<=0;
-      const previous=timeline[date]||{pass:0,cash:0,passParts:[]};
+      const previous=timeline[date]||{pass:0,cash:0,cashAmount:0,passParts:[]};
       const day=result.daily[date];
       if(action.pack&&day.pass) previous.passParts.push({number:active.number,trips:day.pass});
-      timeline[date]={...previous,pass:previous.pass+day.pass,cash:previous.cash+day.cash,covered,passNumber:covered?active.number:null};
+      timeline[date]={...previous,pass:previous.pass+day.pass,cash:previous.cash+day.cash,cashAmount:previous.cashAmount+day.cashAmount,covered,passNumber:covered?active.number:null};
     }
     if(action.pack) timeline[key(days[action.start])].activation=true;
   }
@@ -549,13 +550,24 @@ function renderPeriodResults(result,endValue,target,emptyMessage){
   const diff=result.baseline.total-result.total;
   let html=`<div class="sum"><div class="kpi"><b>${result.purchases.length}</b><span>购买次卡</span></div><div class="kpi"><b>${y(result.total)}</b><span>方案合计</span></div><div class="kpi"><b>${y(result.baseline.total)}</b><span>全程刷卡</span></div></div>`;
   html+=`<div class="best">整个计算范围比全程刷卡${diff>=0?"节省":"多花"} <b>${y(Math.abs(diff))}</b>。</div>`;
+  if(!result.purchases.length) html+=`<div class="hint">${emptyMessage}</div>`;
+  const cashDays=result.days.map(d=>({date:key(d),...result.timeline[key(d)]})).filter(day=>day.cash>0);
+  const cashTrips=cashDays.reduce((sum,day)=>sum+day.cash,0);
+  const cashAmount=cashDays.reduce((sum,day)=>sum+day.cashAmount,0);
+  html+='<h3>激活与刷卡明细</h3>';
   if(result.purchases.length){
     html+='<div class="scroll"><table><tr><th>激活日</th><th>失效日</th><th>次卡</th><th>已用 / 剩余</th><th>本次对比刷卡</th></tr>';
     for(const [i,p] of result.purchases.entries()){
       html+=`<tr><td>${p.start}</td><td>${p.expiry}${compareDates(p.expiry,endValue)>0?"*":""}</td><td>第${i+1}张 ${p.pack.n}次 ${y(p.pack.p)}</td><td>${p.used} / ${p.unused}</td><td>${p.saving>=0?"省":"多"} ${y(Math.abs(p.saving))}</td></tr>`;
     }
-    html+='</table></div><div class="hint">每次对比金额计算至该卡失效、下一张激活或计算结束日（以最早者为准），不包含对之后满额优惠的影响，不能简单相加。* 表示次卡在计算结束日之后失效，已用 / 剩余次数仅统计至结束日或下一张激活前。</div>';
-  }else html+=`<div class="hint">${emptyMessage}</div>`;
+    html+='</table></div>';
+    html+='<div class="hint">每次对比金额计算至该卡失效、下一张激活或计算结束日（以最早者为准），不包含对之后满额优惠的影响，不能简单相加。* 表示次卡在计算结束日之后失效；已用 / 剩余次数仅统计至结束日或下一张激活前。</div>';
+  }
+  if(cashDays.length){
+    html+=`<details><summary>刷卡明细（${cashDays.length} 天，${cashTrips} 次，${y(cashAmount)}）</summary><div class="hint">以下金额为地铁刷卡实际支付金额，已计入满额优惠；不含公交换乘费用。</div><div class="scroll"><table><tr><th>日期</th><th>刷卡次数</th><th>刷卡金额</th></tr>`;
+    for(const day of cashDays) html+=`<tr><td>${day.date}</td><td>${day.cash}</td><td>${y(day.cashAmount)}</td></tr>`;
+    html+=`<tr><th>合计</th><th>${cashTrips}</th><th>${y(cashAmount)}</th></tr></table></div></details>`;
+  }else if(!result.purchases.length) html+='<div class="hint">计算范围内没有激活次卡或刷卡乘车。</div>';
   $(target).innerHTML=html;
 }
 
